@@ -1,0 +1,6 @@
+{
+  "model": "cnn",
+  "params": 127298,
+  "best_val_auc": 0.813365638256073,
+  "epochs_run": 15
+}

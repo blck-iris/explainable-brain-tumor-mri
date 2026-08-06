@@ -1,0 +1,37 @@
+{
+  "accuracy": 0.6052631578947368,
+  "precision": 0.6052631578947368,
+  "recall": 1.0,
+  "f1": 0.7540983606557377,
+  "roc_auc": 0.6840579710144927,
+  "pr_auc": 0.7057112073060983,
+  "params": 127298,
+  "inference_time_ms": 4.249566479733116,
+  "report": {
+    "no_tumor": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 15.0
+    },
+    "tumor": {
+      "precision": 0.6052631578947368,
+      "recall": 1.0,
+      "f1-score": 0.7540983606557377,
+      "support": 23.0
+    },
+    "accuracy": 0.6052631578947368,
+    "macro avg": {
+      "precision": 0.3026315789473684,
+      "recall": 0.5,
+      "f1-score": 0.3770491803278688,
+      "support": 38.0
+    },
+    "weighted avg": {
+      "precision": 0.36634349030470914,
+      "recall": 0.6052631578947368,
+      "f1-score": 0.4564279551337359,
+      "support": 38.0
+    }
+  }
+}

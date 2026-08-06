@@ -1,0 +1,6 @@
+{
+  "model": "mobilenetv2",
+  "params": 2591554,
+  "best_val_auc": 0.9771468043327332,
+  "epochs_run": 15
+}

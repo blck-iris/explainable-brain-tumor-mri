@@ -1,0 +1,14 @@
+\begin{table}[!t]
+\centering
+\caption{Comparative results on the held-out test set. Best result per metric in bold. Params = trainable parameters; Time = per-image inference latency.}
+\label{tab:comparison}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Acc. (%)} & \textbf{Prec.} & \textbf{Recall} & \textbf{F1} & \textbf{ROC-AUC} & \textbf{Time (ms)} \\
+\midrule
+EfficientNetB0 & 4.4M & 60.53 & 0.61 & \textbf{1.00} & 0.75 & 0.50 & 5.8 \\
+MobileNetV2 & 2.6M & 89.47 & \textbf{0.95} & 0.87 & \textbf{0.91} & 0.92 & 8.2 \\
+Xception & 21.4M & 84.21 & 0.81 & 0.96 & 0.88 & \textbf{0.97} & 9.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
