@@ -22,6 +22,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python benchmark.py
+      - run: python tools/compare_widths.py
       - run: python -m unittest discover -s tests
   pipeline:
     runs-on: ubuntu-latest
@@ -39,6 +40,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r content/requirements.txt
+      - run: python tests/efficiency_checks.py
       - run: python tests/smoke.py
       - name: Verify saved MobileNetV2 on synthetic input
         run: |

@@ -4,6 +4,7 @@ Start with one row. Open only the linked guide and the files needed for the task
 
 | Task | Start here |
 |---|---|
+| Compare model widths, perturbations or calibration | [Follow-up study](docs/efficiency.md) and [aggregate evidence](docs/results/CONTEXT.md) |
 | Understand the research question or cite results | [README](README.md) and [evidence guide](content/outputs/CONTEXT.md) |
 | Train, evaluate or explain a model | [Experiment guide](content/CONTEXT.md) |
 | Change preprocessing, models or split handling | [Source guide](content/src/CONTEXT.md) |

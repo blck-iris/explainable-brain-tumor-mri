@@ -1,8 +1,16 @@
 # Brain tumor classification on MRI
 
-**Can two classifiers rank images equally well and still make different numbers of mistakes?** In our [medRxiv preprint](https://www.medrxiv.org/content/10.64898/2026.08.06.26359900v1), MobileNetV2 and a three-model ensemble both reached **0.994 ROC AUC** to three decimals. At the decision threshold, MobileNetV2 missed two classifications and the ensemble missed seven.
+**How well does a smaller classifier hold up when image quality changes?** We trained lightweight heads on frozen MobileNetV2 features and evaluated them on 228 distinct images in 206 similarity groups. The small model uses **411,489 parameters**, 81.8% fewer than the full-width probe. Mild augmentation raised its accuracy under synthetic Gaussian noise from **58.3% to 80.6%**. Under blur, it correctly rejected just 37.9% of negative images.
 
-[Inspect results](#what-the-models-got-wrong) · [Run an experiment](docs/experiments.md) · [Analyze predictions](tools/CONTEXT.md) · [Contributor guide](AGENTS.md) · [Citation](#citation)
+[Follow-up study](docs/efficiency.md) · [Preprint](https://doi.org/10.64898/2026.08.06.26359900) · [Run experiments](docs/experiments.md) · [Contributor guide](AGENTS.md) · [Citation](#citation)
+
+![Accuracy under contrast, blur and two noise conditions](docs/efficiency.svg)
+
+The [follow-up study](docs/efficiency.md) includes paired uncertainty intervals, a calibration check and an attribution experiment. It uses different splits and preprocessing from the preprint. The dataset lacks patient identifiers and external validation. These are research results only.
+
+## Original benchmark
+
+In the preprint, MobileNetV2 and a three-model ensemble both reached **0.994 ROC AUC** to three decimals. At the decision threshold, MobileNetV2 made two errors and the ensemble made seven.
 
 ![Correct predictions and ROC AUC for all five models in the preprint and the saved run](docs/benchmark.svg)
 
@@ -14,9 +22,10 @@ From the repository root with Python 3.9 or later, run
 
 ```sh
 python benchmark.py
+python tools/compare_widths.py
 ```
 
-This reads five JSON reports, reconstructs error counts from class support and recall, checks precision and accuracy, and verifies the chart. It requires no downloads beyond the source and reports. ROC AUC comes from the reports because per-image scores are unavailable.
+The first command checks five archived reports, reconstructs error counts from class support and recall, and verifies the original chart. ROC AUC comes from the reports because historical per-image scores are unavailable. The second command checks the [grouped study](docs/results) and its chart. Both run on the Python standard library.
 
 ## What the models got wrong
 
