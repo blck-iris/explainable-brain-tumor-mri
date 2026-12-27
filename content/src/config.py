@@ -21,6 +21,8 @@ class DataConfig:
     val_frac: float = 0.15
     batch_size: int = 32
     seed: int = 42
+    # Old saved configs include all files. The new project YAML enables deduplication.
+    deduplicate: bool = False
     # preprocessing switches (configurable pipeline)
     use_clahe: bool = True
     clahe_clip: float = 2.0
@@ -35,6 +37,7 @@ class ModelConfig:
     #         efficientnetv2s | resnet50 | densenet121 | convnext_tiny |
     #         vit | swin_tiny
     name: str = "xception"
+    native_input: bool = False
     freeze_backbone: bool = True
     unfreeze_after_epoch: int = 20       # gradual unfreezing; <=0 disables
     head_dropout: float = 0.4

@@ -37,7 +37,13 @@ def build_model(cfg: ModelConfig, input_shape: tuple[int, int, int]) -> tf.keras
         backbone.trainable = False
 
     inputs = layers.Input(shape=input_shape)
-    x = backbone(inputs, training=False)
+    x = inputs
+    if cfg.native_input:
+        if name == "efficientnetb0":
+            x = layers.Rescaling(255., name="to_pixel_range")(x)
+        elif name in ("mobilenetv2", "xception"):
+            x = layers.Rescaling(2., offset=-1., name="to_signed_range")(x)
+    x = backbone(x, training=False)
     x = layers.BatchNormalization()(x)
     x = layers.Dense(256, activation="relu")(x)
     x = layers.Dropout(cfg.head_dropout)(x)
@@ -47,7 +53,7 @@ def build_model(cfg: ModelConfig, input_shape: tuple[int, int, int]) -> tf.keras
     return model
 
 def unfreeze_backbone(model: tf.keras.Model, from_layer: str | None = None) -> None:
-    backbone = model.layers[1] if hasattr(model.layers[1], "trainable") else None
+    backbone = next((layer for layer in model.layers if isinstance(layer, tf.keras.Model)), None)
     if backbone is None:
         return
     backbone.trainable = True

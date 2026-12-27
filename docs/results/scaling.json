@@ -1,0 +1,55 @@
+{
+  "dataset": {
+    "files": 253,
+    "unique": 228,
+    "positives": 141,
+    "groups": {
+      "0": 213,
+      "2": 208,
+      "4": 206,
+      "6": 202
+    },
+    "mixed_groups": 0,
+    "ordered_digest": "cef90dcaf8ea5524d83b7a460e10a03c3aadfbfa7531f1e1788cb1222100ac5c"
+  },
+  "unit": [
+    {
+      "seed": 17,
+      "correct": 179,
+      "predicted_positive": 164,
+      "auc": 0.805575935436537
+    },
+    {
+      "seed": 42,
+      "correct": 176,
+      "predicted_positive": 157,
+      "auc": 0.8067172087715008
+    },
+    {
+      "seed": 73,
+      "correct": 172,
+      "predicted_positive": 155,
+      "auc": 0.7707670987201435
+    }
+  ],
+  "native": [
+    {
+      "seed": 17,
+      "correct": 190,
+      "predicted_positive": 153,
+      "auc": 0.8937800603244476
+    },
+    {
+      "seed": 42,
+      "correct": 186,
+      "predicted_positive": 155,
+      "auc": 0.912774109399201
+    },
+    {
+      "seed": 73,
+      "correct": 184,
+      "predicted_positive": 147,
+      "auc": 0.8906823184152605
+    }
+  ]
+}

@@ -32,6 +32,14 @@ def collect_samples(cfg, *, legacy=False) -> tuple[list[str], list[int]]:
         }
     if set(samples.values()) != {0, 1}:
         raise ValueError("Expected images in both class folders")
+    if not legacy and cfg.deduplicate:
+        unique = {}
+        for path, label in samples.items():
+            digest = hashlib.sha256(Path(path).read_bytes()).digest()
+            if digest in unique and unique[digest][1] != label:
+                raise ValueError("Identical file content has conflicting labels")
+            unique.setdefault(digest, (path, label))
+        samples = dict(unique.values())
     return list(samples), list(samples.values())
 
 

@@ -8,6 +8,23 @@ from content.src.splits import collect_samples
 
 
 class RunTests(unittest.TestCase):
+    def test_deduplication_before_splitting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = RunConfig().data
+            data.root = tmp
+            data.deduplicate = True
+            for name, value in [("yes/a.jpg", b"a"), ("yes/c.jpg", b"a"), ("no/b.jpg", b"b")]:
+                file = Path(tmp, name)
+                file.parent.mkdir(exist_ok=True)
+                file.write_bytes(value)
+            paths, labels = collect_samples(data)
+            self.assertEqual([Path(path).name for path in paths], ["a.jpg", "b.jpg"])
+            self.assertEqual(labels, [1, 0])
+            self.assertEqual(len(collect_samples(data, legacy=True)[0]), 3)
+            Path(tmp, "no/b.jpg").write_bytes(b"a")
+            with self.assertRaisesRegex(ValueError, "conflicting"):
+                collect_samples(data)
+
     def test_fresh_directory_and_metadata(self):
         cfg = RunConfig(experiment_name="cnn")
         self.assertEqual(cfg.out_path(), Path("runs/cnn"))

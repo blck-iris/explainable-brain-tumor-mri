@@ -1,2 +1,5 @@
 data:
   root: "data/brain_tumor_dataset"
+  deduplicate: true
+model:
+  native_input: true

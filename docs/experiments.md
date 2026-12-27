@@ -17,18 +17,20 @@ Place the 253-image [brain MRI dataset](https://www.kaggle.com/datasets/navoneel
 
 ## Train and evaluate
 
+The included YAML keeps the first file for each SHA-256 digest and stops on contradictory labels. This removes 25 redundant copies from the public dataset. Visually similar scans can still cross the standard image split. Prefer the [grouped evaluation](efficiency.md) for measuring generalization within this collection. Historical JSON configurations without the deduplication field retain their original file-level behavior.
+
 Run both commands from `content/`. New runs default to `runs/<model>/`. Training refuses to reuse an existing run folder, even after an interrupted run. Choose a fresh trial name each time.
 
 ```sh
 python -m src.train --set data.root=data/brain_tumor_dataset --set model.name=mobilenetv2 --set training.epochs=15 --set output_dir=runs/trial01
-python -m src.evaluate --set data.root=data/brain_tumor_dataset --set model.name=mobilenetv2 --set output_dir=runs/trial01
+python -m src.evaluate --config runs/trial01/mobilenetv2/config.json
 ```
 
 Inspect `runs/trial01/mobilenetv2/` for the Keras model, training history, split manifest, metrics and figures. Training records the resolved settings in `config.json` and Python and package versions in `versions.json`. You can also run `python -m src.evaluate --config runs/trial01/mobilenetv2/config.json` to reuse the training settings. For a new training run with that config, override `output_dir`.
 
 Choose `cnn`, `xception` or `efficientnetb0` in both commands to compare models. Compare split manifests before comparing scores.
 
-The pipeline resizes images to 256 × 256, applies local contrast enhancement and sharpening, and scales inputs to [0, 1]. All backbones receive this common scaling. Backbone-specific preprocessing is a useful control for future work, particularly for EfficientNetB0 with its built-in rescaling.
+The pipeline resizes images to 256 × 256, applies local contrast enhancement and sharpening, and scales inputs to [0, 1]. For new models the YAML enables an internal conversion to [0, 255] for EfficientNetB0 and [−1, 1] for MobileNetV2 and Xception. The custom CNN receives [0, 1]. These conversions travel with the saved model so the same input pipeline can be used for evaluation, Grad-CAM and ensembles. Archived checkpoints keep their original behavior.
 
 ## What can be checked
 

@@ -47,7 +47,11 @@ def make_gradcam(
     with tf.GradientTape() as tape:
         # Frozen backbones have no trainable variables for the tape to watch.
         tape.watch(img_tensor)
-        conv_out, backbone_out = sub_grad_model(img_tensor, training=False)
+        source = img_tensor
+        if submodel != model:
+            for layer in model.layers[1:model.layers.index(submodel)]:
+                source = layer(source, training=False)
+        conv_out, backbone_out = sub_grad_model(source, training=False)
         
         # Pass backbone output through remaining top-level head layers if submodel is nested
         x = backbone_out

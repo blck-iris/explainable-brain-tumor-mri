@@ -59,7 +59,7 @@ def _load_and_preprocess(path: str, label: int, cfg: DataConfig):
 def _augment(img: tf.Tensor, label: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor]:
     img = tf.image.random_flip_left_right(img)
     img = tf.image.random_brightness(img, 0.1)
-    return img, label
+    return tf.clip_by_value(img, 0., 1.), label
 
 def build_dataset(paths, labels, cfg: DataConfig, *, train: bool) -> tf.data.Dataset:
     ds = tf.data.Dataset.from_tensor_slices((list(paths), list(labels)))

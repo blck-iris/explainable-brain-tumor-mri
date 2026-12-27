@@ -8,6 +8,8 @@ The small classifier used **411,489 parameters**, 81.8% fewer than the full-widt
 
 ## What changed
 
+**Runtime.** In a [batch-one CPU check](results/timing.json), the small encoder took 7.00 ms median (10.58 ms p95) versus 10.59 ms (14.31 ms p95) for full width. We used an Intel Core i7-9700F, three intra-op threads, one inter-op thread, five warmups and 50 timed calls per encoder. Timings include global pooling and a synchronized output read. They exclude image preparation and the classifier. Recheck on the target hardware with `python -m src.efficiency --timing-only` from `content/`.
+
 The [dataset](https://www.kaggle.com/datasets/navoneel/brain-mri-images-for-brain-tumor-detection) contains 253 files. Removing 25 repeated copies left 141 positive and 87 negative images. Two 2026 studies motivated the follow-up.
 
 - [Vangala et al., Scores That Hold, Benchmarks That Leak](https://arxiv.org/abs/2610.00421) examines contamination across public brain MRI datasets. This experiment audits a single collection. It cannot verify patient identity or independence across hospitals.
@@ -69,6 +71,33 @@ Full width minus small on clean images was +0.9 pp (−3.6 to +5.1). This does n
 | Small with augmentation | 0.161 | 0.131 | 127/228 |
 
 The random control also moved predictions substantially. This single-mask comparison gives weak evidence about spatial faithfulness. There are no reference tumor masks here. This tests the new linear heads and cannot validate the original Grad-CAM overlays.
+
+## EfficientNetB0 input range control
+
+The original pipeline sent unit-scaled pixels into a network with its own rescaling layer. [TensorFlow documents the expected range as 0–255](https://www.tensorflow.org/api_docs/python/tf/keras/applications/EfficientNetB0). We changed only the range for a separate grouped linear probe using the same three partition seeds, 160-pixel inputs and a frozen ImageNet EfficientNetB0. This control uses uncalibrated logits.
+
+| Input | Correct out of 228 by seed | Mean accuracy | Mean ROC AUC |
+|---|---|---:|---:|
+| 0–1 | 179 / 176 / 172 | 77.0% | 0.794 |
+| 0–255 | 190 / 186 / 184 | 81.9% | 0.899 |
+
+[Inspect the control](results/scaling.json) or run `python -m src.scale_control` from `content/`. The lift supports using native input ranges for future training. Both probes predicted both classes, so this control alone cannot explain the historical all-positive classifier.
+
+## Why the original results remain separate
+
+We retrained all four original models for 15 epochs each and averaged the three transfer models on a new 177/38/38 split. This diagnostic used sorted filenames, seed 42 and the [previous training pipeline](https://github.com/blck-iris/explainable-brain-tumor-mri/tree/84a9873/content/src). It preserved the original unit scaling. Of the 38 test entries, five matched training files byte for byte and two matched validation files, with one in both categories. There were only 32 distinct test files unseen in either partition.
+
+| [Diagnostic rerun](results/diagnostic.json) | Correct out of 38 | Correct on the 32 unseen files |
+|---|---:|---:|
+| MobileNetV2 | 33 | 27 |
+| Xception | 30 | 25 |
+| EfficientNetB0 | 23 | 21 |
+| Custom CNN | 23 | 21 |
+| Ensemble | 30 | 25 |
+
+Removing overlaps after training cannot undo any leakage during model selection. This exercise shows that the file-level protocol can produce overlap. The historical image lists are unavailable, so we cannot attribute the difference between the archived 34/38 and the paper's 36/38 to duplicates or any other single cause. The [summary script](../tools/diagnostic.py) checks that all runs used the same partitions and aligns predictions by index.
+
+The new [default configuration](../content/config.yaml) removes exact copies and enables model-specific input ranges. The grouped comparison above goes further by keeping perceptual matches in the same fold.
 
 ## Reproduce the study
 

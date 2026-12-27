@@ -6,7 +6,7 @@
 
 ![Accuracy under contrast, blur and two noise conditions](docs/efficiency.svg)
 
-The [follow-up study](docs/efficiency.md) includes paired uncertainty intervals, a calibration check and an attribution experiment. It uses different splits and preprocessing from the preprint. The dataset lacks patient identifiers and external validation. These are research results only.
+The [follow-up study](docs/efficiency.md) includes paired uncertainty intervals, CPU timings, calibration, attribution and an [input-scaling control](docs/efficiency.md#efficientnetb0-input-range-control). A separate [four-model rerun](docs/efficiency.md#why-the-original-results-remain-separate) found six overlapping test files in a new file-level split. The dataset lacks patient identifiers and external validation. These are research results only.
 
 ## Original benchmark
 

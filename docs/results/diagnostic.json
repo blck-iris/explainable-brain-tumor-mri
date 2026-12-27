@@ -1,0 +1,38 @@
+{
+  "test": 38,
+  "in_training": 5,
+  "in_validation": 2,
+  "unseen": 32,
+  "distinct_unseen": 32,
+  "results": {
+    "mobilenetv2": {
+      "correct": 33,
+      "roc_auc": 0.918840579710145,
+      "unseen_correct": 27,
+      "epochs": 15
+    },
+    "xception": {
+      "correct": 30,
+      "roc_auc": 0.9565217391304348,
+      "unseen_correct": 25,
+      "epochs": 15
+    },
+    "efficientnetb0": {
+      "correct": 23,
+      "roc_auc": 0.22898550724637678,
+      "unseen_correct": 21,
+      "epochs": 15
+    },
+    "cnn": {
+      "correct": 23,
+      "roc_auc": 0.6652173913043478,
+      "unseen_correct": 21,
+      "epochs": 15
+    },
+    "efficientnetb0/ensemble": {
+      "correct": 30,
+      "roc_auc": 0.9710144927536233,
+      "unseen_correct": 25
+    }
+  }
+}
