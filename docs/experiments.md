@@ -2,7 +2,7 @@
 
 [Benchmark overview](../README.md) · [Training](../content/src/train.py) · [Evaluation](../content/src/evaluate.py)
 
-Use this workflow to collect a new result. Neither the historical split manifests nor an exact environment lock accompanied the archived checkpoints.
+Use this workflow to collect a new result. The four archived models record Keras 3.13.2 in their metadata. The current requirements match that version. Neither the historical split manifests nor an exact environment lock accompanied the checkpoints.
 
 ## Prepare the data
 
