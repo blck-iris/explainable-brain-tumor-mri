@@ -12,7 +12,7 @@ import tensorflow as tf
 from sklearn.metrics import (auc, classification_report, confusion_matrix,
                              precision_recall_curve, roc_auc_score, roc_curve)
 
-from . import preprocess, utils
+from . import preprocess, splits, utils
 from .config import RunConfig
 
 
@@ -60,7 +60,13 @@ def evaluate(cfg: RunConfig) -> dict:
     out = cfg.out_path("figures")
     out.mkdir(parents=True, exist_ok=True)
 
-    tr_p, tr_l, va_p, va_l, te_p, te_l = preprocess.make_splits(cfg.data)
+    manifest = cfg.out_path("split.json")
+    if manifest.exists():
+        te_p, te_l = splits.load_test(manifest, cfg.data.root, preprocess.collect_samples(cfg.data))
+    else:
+        log.warning("No split.json for this run. Rebuilding the legacy split from the "
+                    "current file order and seed. Test membership may differ from training.")
+        te_p, te_l = preprocess.make_splits(cfg.data)[-2:]
     test_ds = preprocess.build_dataset(te_p, te_l, cfg.data, train=False)
 
     model_path = cfg.out_path("final_model.keras")
@@ -75,6 +81,7 @@ def evaluate(cfg: RunConfig) -> dict:
     y_true = np.asarray(te_l)
     y_prob = probs[:, 1]
     y_pred = (y_prob >= 0.5).astype(int)
+    splits.save_scores(cfg.out_path("scores.json"), y_true, y_prob)
 
     report = classification_report(y_true, y_pred, target_names=["no_tumor", "tumor"], output_dict=True)
     roc_auc = roc_auc_score(y_true, y_prob)

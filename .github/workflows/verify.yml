@@ -1,0 +1,23 @@
+name: Verify benchmark
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /docs/
+            /tests/
+            /content/src/*.py
+            /content/outputs/**/metrics.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python benchmark.py
+      - run: python -m unittest discover -s tests

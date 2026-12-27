@@ -3,17 +3,26 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
+import warnings
 import numpy as np
 import tensorflow as tf
 
-from . import preprocess, utils
+from . import preprocess, splits, utils
 from .config import RunConfig
 from .evaluate import _plot_roc_pr, _plot_confusion
 from sklearn.metrics import roc_auc_score, classification_report
 
 def ensemble_predict(cfg: RunConfig, model_names: list[str]):
     utils.set_global_seed(cfg.data.seed)
-    _, _, _, _, te_p, te_l = preprocess.make_splits(cfg.data)
+    manifests = [Path(cfg.output_dir) / name / "split.json" for name in model_names]
+    if all(path.is_file() for path in manifests):
+        te_p, te_l = splits.shared_test(manifests, cfg.data.root, preprocess.collect_samples(cfg.data))
+    elif any(path.exists() for path in manifests):
+        raise ValueError("Cannot combine runs with and without split manifests")
+    else:
+        warnings.warn("No split manifests. Reconstructed test membership may differ from training.")
+        te_p, te_l = preprocess.make_splits(cfg.data)[-2:]
     test_ds = preprocess.build_dataset(te_p, te_l, cfg.data, train=False)
     y_true = np.asarray(te_l)
 
@@ -30,15 +39,17 @@ def main() -> None:
     parser.add_argument("--models", nargs="+",
                         default=["mobilenetv2", "xception", "efficientnetb0"])
     parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--set", action="append", default=[])
     parser.add_argument("--out", default="ensemble")
     args = parser.parse_args()
 
-    cfg = utils.load_config(args.config)
+    cfg = utils.apply_overrides(utils.load_config(args.config), args.set)
     y_true, y_prob = ensemble_predict(cfg, args.models)
     y_pred = (y_prob >= 0.5).astype(int)
 
     out = cfg.out_path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    splits.save_scores(out / "scores.json", y_true, y_prob)
     _plot_roc_pr(y_true, y_prob, out)
     _plot_confusion(y_true, y_pred, out)
 

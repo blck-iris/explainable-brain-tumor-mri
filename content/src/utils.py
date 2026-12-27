@@ -64,6 +64,11 @@ def apply_overrides(cfg: RunConfig, overrides: list[str]) -> RunConfig:
     """Apply --set key=value overrides using dot-paths."""
     for item in overrides:
         key, _, raw = item.partition("=")
+        if key in ("output_dir", "experiment_name"):
+            if not raw.strip():
+                raise ValueError(f"Expected a value for {key}")
+            setattr(cfg, key, raw)
+            continue
         section, _, attr = key.partition(".")
         section_obj = getattr(cfg, section)
         current = getattr(section_obj, attr)

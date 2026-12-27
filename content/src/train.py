@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import tensorflow as tf
 
-from . import preprocess, utils
+from . import preprocess, splits, utils
 from .config import RunConfig
 from .models import build_model, unfreeze_backbone
 
@@ -52,7 +51,9 @@ def main() -> None:
     log_path = cfg.out_path("train.log")
     log = utils.get_logger("train", log_path)
 
-    tr_p, tr_l, va_p, va_l, te_p, te_l = preprocess.make_splits(cfg.data)
+    partitions = preprocess.make_splits(cfg.data)
+    manifest = splits.build_manifest(cfg.data.root, partitions)
+    tr_p, tr_l, va_p, va_l, _, _ = partitions
     train_ds = preprocess.build_dataset(tr_p, tr_l, cfg.data, train=True)
     val_ds = preprocess.build_dataset(va_p, va_l, cfg.data, train=False)
 
@@ -86,6 +87,7 @@ def main() -> None:
     )
 
     model.save(str(cfg.out_path("final_model.keras")))
+    cfg.out_path("split.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     best = max(history.history["val_auc"]) if "val_auc" in history.history else None
     meta = {
         "model": cfg.model.name,
