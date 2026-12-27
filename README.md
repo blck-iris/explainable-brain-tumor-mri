@@ -2,7 +2,7 @@
 
 **Can two classifiers rank images equally well and still make different numbers of mistakes?** In our [medRxiv preprint](https://www.medrxiv.org/content/10.64898/2026.08.06.26359900v1), MobileNetV2 and a three-model ensemble both reached **0.994 ROC AUC** to three decimals. At the decision threshold, MobileNetV2 missed two classifications and the ensemble missed seven.
 
-[Inspect the results](#what-the-models-got-wrong) · [Run an experiment](docs/experiments.md) · [Source code](content/src) · [Citation](#citation)
+[Inspect results](#what-the-models-got-wrong) · [Run an experiment](docs/experiments.md) · [Analyze predictions](tools/CONTEXT.md) · [Contributor guide](AGENTS.md) · [Citation](#citation)
 
 ![Correct predictions and ROC AUC for all five models in the preprint and the saved run](docs/benchmark.svg)
 

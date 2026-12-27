@@ -13,7 +13,7 @@ from .config import RunConfig
 from .evaluate import _plot_roc_pr, _plot_confusion
 from sklearn.metrics import roc_auc_score, classification_report
 
-def ensemble_predict(cfg: RunConfig, model_names: list[str]):
+def ensemble_predict(cfg: RunConfig, model_names: list[str], *, legacy_split=False):
     utils.set_global_seed(cfg.data.seed)
     manifests = [Path(cfg.output_dir) / name / "split.json" for name in model_names]
     if all(path.is_file() for path in manifests):
@@ -21,8 +21,10 @@ def ensemble_predict(cfg: RunConfig, model_names: list[str]):
     elif any(path.exists() for path in manifests):
         raise ValueError("Cannot combine runs with and without split manifests")
     else:
+        if not legacy_split:
+            raise FileNotFoundError("Missing split manifests. For older runs only, use --legacy-split.")
         warnings.warn("No split manifests. Reconstructed test membership may differ from training.")
-        te_p, te_l = preprocess.make_splits(cfg.data)[-2:]
+        te_p, te_l = preprocess.make_splits(cfg.data, legacy=True)[-2:]
     test_ds = preprocess.build_dataset(te_p, te_l, cfg.data, train=False)
     y_true = np.asarray(te_l)
 
@@ -39,15 +41,18 @@ def main() -> None:
     parser.add_argument("--models", nargs="+",
                         default=["mobilenetv2", "xception", "efficientnetb0"])
     parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--legacy-split", action="store_true",
+                        help="Allow approximate reconstruction when split manifests are missing")
     parser.add_argument("--set", action="append", default=[])
     parser.add_argument("--out", default="ensemble")
     args = parser.parse_args()
 
     cfg = utils.apply_overrides(utils.load_config(args.config), args.set)
-    y_true, y_prob = ensemble_predict(cfg, args.models)
+    y_true, y_prob = ensemble_predict(cfg, args.models, legacy_split=args.legacy_split)
     y_pred = (y_prob >= 0.5).astype(int)
 
-    out = cfg.out_path(args.out)
+    out = (cfg.out_path() if cfg.out_path("split.json").exists()
+           else Path("runs", "legacy", cfg.experiment_name)) / args.out
     out.mkdir(parents=True, exist_ok=True)
     splits.save_scores(out / "scores.json", y_true, y_prob)
     _plot_roc_pr(y_true, y_prob, out)

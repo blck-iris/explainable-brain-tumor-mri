@@ -1,2 +1,2 @@
 data:
-  root: "/content/brain_tumor_dataset"
+  root: "data/brain_tumor_dataset"

@@ -47,6 +47,7 @@ def load_config(path: str | Path = "config.yaml") -> RunConfig:
         "model": ModelConfig().__dict__,
         "training": TrainConfig().__dict__,
     }
+    user_cfg = {}
     if Path(path).exists():
         with open(path, "r") as f:
             user_cfg = yaml.safe_load(f) or {}
@@ -57,6 +58,7 @@ def load_config(path: str | Path = "config.yaml") -> RunConfig:
         data=DataConfig(**defaults["data"]),
         model=ModelConfig(**defaults["model"]),
         training=TrainConfig(**defaults["training"]),
+        **{key: user_cfg[key] for key in ("output_dir", "experiment_name") if key in user_cfg},
     )
 
 

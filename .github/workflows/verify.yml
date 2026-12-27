@@ -14,6 +14,8 @@ jobs:
             /*.py
             /docs/
             /tests/
+            /tools/
+            /content/paper/*.py
             /content/src/*.py
             /content/outputs/**/metrics.json
       - uses: actions/setup-python@v5
@@ -21,3 +23,19 @@ jobs:
           python-version: '3.11'
       - run: python benchmark.py
       - run: python -m unittest discover -s tests
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            content/src
+            tests
+            tools
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r content/requirements.txt
+      - run: python tests/smoke.py

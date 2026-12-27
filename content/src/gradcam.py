@@ -45,14 +45,16 @@ def make_gradcam(
     img_tensor = tf.expand_dims(image, axis=0)
 
     with tf.GradientTape() as tape:
-        conv_out, backbone_out = sub_grad_model(img_tensor)
+        # Frozen backbones have no trainable variables for the tape to watch.
+        tape.watch(img_tensor)
+        conv_out, backbone_out = sub_grad_model(img_tensor, training=False)
         
         # Pass backbone output through remaining top-level head layers if submodel is nested
         x = backbone_out
         if submodel != model:
             sub_idx = model.layers.index(submodel)
             for layer in model.layers[sub_idx + 1:]:
-                x = layer(x)
+                x = layer(x, training=False)
         preds = x
 
         if pred_index is None:
@@ -67,7 +69,8 @@ def make_gradcam(
     
     # Weighted combination of feature maps
     heatmap = tf.reduce_sum(conv_out[0] * weights[0], axis=-1)
-    heatmap = tf.maximum(heatmap, 0) / (tf.reduce_max(heatmap) + 1e-8)
+    heatmap = tf.nn.relu(heatmap)
+    heatmap = tf.math.divide_no_nan(heatmap, tf.reduce_max(heatmap))
     
     return heatmap.numpy(), preds[0].numpy()
 

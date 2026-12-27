@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -10,6 +9,7 @@ import tensorflow as tf
 from sklearn.model_selection import train_test_split
 
 from .config import DataConfig
+from .splits import collect_samples
 
 log = logging.getLogger(__name__)
 
@@ -37,32 +37,8 @@ def preprocess_image(image: np.ndarray, cfg: DataConfig) -> np.ndarray:
         image = sharpen(image, cfg.sharpen_amount)
     return (image.astype(np.float32) / 255.0)
 
-def collect_samples(cfg: DataConfig) -> tuple[list[str], list[int]]:
-    root = Path(cfg.root)
-    pos_dirs = [d for d in ("yes", "tumor", "positive") if (root / d).is_dir()]
-    neg_dirs = [d for d in ("no", "healthy", "negative") if (root / d).is_dir()]
-    if not pos_dirs or not neg_dirs:
-        raise FileNotFoundError(f"Expected subfolders under {root}")
-
-    paths: list[str] = []
-    labels: list[int] = []
-    for ext in ("*.jpg", "*.jpeg", "*.png", "*.JPG"):
-        paths += [str(p) for p in (root / pos_dirs[0]).glob(ext)]
-        labels += [1] * len(list((root / pos_dirs[0]).glob(ext)))
-        paths += [str(p) for p in (root / neg_dirs[0]).glob(ext)]
-        labels += [0] * len(list((root / neg_dirs[0]).glob(ext)))
-    
-    seen: set[str] = set()
-    uniq_paths, uniq_labels = [], []
-    for p, l in zip(paths, labels):
-        if p not in seen:
-            seen.add(p)
-            uniq_paths.append(p)
-            uniq_labels.append(l)
-    return uniq_paths, uniq_labels
-
-def make_splits(cfg: DataConfig) -> tuple[list, list, list, list, list, list]:
-    paths, labels = collect_samples(cfg)
+def make_splits(cfg: DataConfig, *, legacy=False) -> tuple[list, list, list, list, list, list]:
+    paths, labels = collect_samples(cfg, legacy=legacy)
     train_p, tmp_p, train_l, tmp_l = train_test_split(
         paths, labels, test_size=cfg.val_frac + cfg.test_frac,
         stratify=labels, random_state=cfg.seed)

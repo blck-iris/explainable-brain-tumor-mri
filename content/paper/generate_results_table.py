@@ -1,7 +1,7 @@
 """Generate the LaTeX comparison table + figures from outputs/*/metrics.json.
 
 Usage:
-    python paper/generate_results_table.py [--outputs outputs] [--paper paper]
+    python paper/generate_results_table.py --outputs runs/trial01 --paper runs/trial01/report
 
 Outputs:
     paper/tables/results_table.tex
@@ -15,10 +15,6 @@ import argparse
 import json
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
 
 MODEL_DISPLAY = {
     "cnn": "Custom CNN",
@@ -33,7 +29,7 @@ MODEL_DISPLAY = {
     "swin_tiny": "Swin-Tiny",
 }
 
-COLS = ["Model", "Params", "Acc. (%)", "Prec.", "Recall", "F1", "ROC-AUC", "Time (ms)"]
+COLS = ["Model", "Params", r"Acc. (\%)", "Prec.", "Recall", "F1", "ROC-AUC", "Time (ms)"]
 
 
 def load_metrics(outputs: Path) -> list[dict]:
@@ -77,15 +73,14 @@ def build_table(rows: list[dict]) -> str:
     best = {}
     if has_data:
         for k in ["accuracy", "precision", "recall", "f1", "roc_auc"]:
-            vals = [(r.get(k) or -1) for r in rows]
-            best[k] = max(vals) if max(vals) > 0 else None
+            best[k] = max((r[k] for r in rows if r.get(k) is not None), default=None)
 
     lines = [
         r"\begin{table}[!t]",
         r"\centering",
-        r"\caption{Comparative results on the held-out test set. Best result per metric in bold. Params = trainable parameters; Time = per-image inference latency.}",
+        r"\caption{Held-out results. Bold indicates the best classification score in each column. Params counts all parameters. Time is latency per image.}",
         r"\label{tab:comparison}",
-        r"\begin{tabular}{@{}lcccccccc@{}}",
+        r"\begin{tabular}{@{}lccccccc@{}}",
         r"\toprule",
         " & ".join(f"\\textbf{{{c}}}" for c in COLS) + r" \\",
         r"\midrule",
@@ -94,13 +89,14 @@ def build_table(rows: list[dict]) -> str:
     for r in rows:
         name = MODEL_DISPLAY.get(r.get("model", "?"), r.get("model", "?"))
         def cell(key, val):
-            if has_data and best.get(key) is not None and val == best[key]:
-                return f"\\textbf{{{fmt(val)}}}"
-            return fmt(val)
+            display = fmt(100 * val if key == "accuracy" and val is not None else val)
+            if has_data and val is not None and val == best[key]:
+                return f"\\textbf{{{display}}}"
+            return display
         row = [
             name,
             fmt_params(r.get("params")),
-            cell("accuracy", (r.get("accuracy") or 0) * 100 if r.get("accuracy") else None),
+            cell("accuracy", r.get("accuracy")),
             cell("precision", r.get("precision")),
             cell("recall", r.get("recall")),
             cell("f1", r.get("f1")),
@@ -114,6 +110,10 @@ def build_table(rows: list[dict]) -> str:
 
 
 def build_figures(rows: list[dict], figdir: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
     if not any("roc_auc" in r for r in rows):
         print("No real metrics found; skipping figures.")
         return
@@ -121,7 +121,7 @@ def build_figures(rows: list[dict], figdir: Path) -> None:
 
     names = [MODEL_DISPLAY.get(r["model"], r["model"]) for r in rows]
     metrics = {
-        "Accuracy (%)": [100 * (r.get("accuracy") or 0) for r in rows],
+        "Accuracy": [r.get("accuracy") or 0 for r in rows],
         "F1": [r.get("f1") or 0 for r in rows],
         "ROC-AUC": [r.get("roc_auc") or 0 for r in rows],
     }
@@ -159,7 +159,7 @@ def build_figures(rows: list[dict], figdir: Path) -> None:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outputs", default="outputs")
-    ap.add_argument("--paper", default="paper")
+    ap.add_argument("--paper", default="runs/report")
     args = ap.parse_args()
 
     paper = Path(args.paper)
@@ -169,7 +169,7 @@ def main():
     rows = load_metrics(Path(args.outputs))
     (paper / "tables" / "results_table.tex").write_text(build_table(rows))
     build_figures(rows, paper / "figures")
-    print(f"Wrote paper/tables/results_table.tex ({len(rows)} models).")
+    print(f"Wrote {paper}/tables/results_table.tex ({len(rows)} models).")
 
 
 if __name__ == "__main__":

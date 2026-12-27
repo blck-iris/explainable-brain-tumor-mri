@@ -1,12 +1,14 @@
 """Central configuration for the brain tumor classification experiments.
 
-Every hyperparameter lives here so experiments are fully reproducible.
 Override any field from the CLI via dot-path, e.g.
-    python -m src.train --set model.name=efficientnetb0 training.epochs=60
+    python -m src.train --set model.name=efficientnetb0 --set training.epochs=60
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import json
+import platform
+from dataclasses import asdict, dataclass, field
+from importlib import metadata
 from pathlib import Path
 
 
@@ -57,12 +59,32 @@ class RunConfig:
     data: DataConfig = field(default_factory=DataConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     training: TrainConfig = field(default_factory=TrainConfig)
-    output_dir: str = "outputs"
+    output_dir: str = "runs"
     experiment_name: str = "run"
 
     def out_path(self, *parts: str) -> Path:
-        p = Path(self.output_dir) / self.experiment_name
-        p.mkdir(parents=True, exist_ok=True)
-        for part in parts:
-            p = p / part
-        return p
+        name = self.experiment_name
+        if not name or name in (".", "..") or Path(name).name != name:
+            raise ValueError("Use a single folder name for experiment_name")
+        return Path(self.output_dir, name, *parts)
+
+    def start_run(self) -> None:
+        """Reserve a new directory before opening logs or writing checkpoints."""
+        folder = self.out_path()
+        try:
+            folder.mkdir(parents=True, exist_ok=False)
+        except FileExistsError as exc:
+            raise FileExistsError(
+                f"Run directory already exists: {folder}. Choose a fresh --set output_dir=..."
+            ) from exc
+        versions = {"python": platform.python_version()}
+        for package in ("tensorflow", "keras", "numpy", "scikit-learn",
+                        "scipy", "opencv-python", "PyYAML", "matplotlib", "seaborn"):
+            try:
+                versions[package] = metadata.version(package)
+            except metadata.PackageNotFoundError:
+                versions[package] = None
+        for filename, values in (("config.json", asdict(self)), ("versions.json", versions)):
+            self.out_path(filename).write_text(
+                json.dumps(values, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )

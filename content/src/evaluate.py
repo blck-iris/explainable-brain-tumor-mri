@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -54,22 +55,25 @@ def _plot_confusion(y_true, y_pred, out) -> None:
     fig.savefig(str(out / "confusion_matrix.png"), dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-def evaluate(cfg: RunConfig) -> dict:
+def evaluate(cfg: RunConfig, *, legacy_split=False) -> dict:
     utils.set_global_seed(cfg.data.seed)
     log = utils.get_logger("evaluate")
-    out = cfg.out_path("figures")
-    out.mkdir(parents=True, exist_ok=True)
-
+    model_path = cfg.out_path("final_model.keras")
+    if not model_path.is_file():
+        raise FileNotFoundError(model_path)
+    report_dir = cfg.out_path()
     manifest = cfg.out_path("split.json")
     if manifest.exists():
         te_p, te_l = splits.load_test(manifest, cfg.data.root, preprocess.collect_samples(cfg.data))
     else:
+        if not legacy_split:
+            raise FileNotFoundError(f"Missing {manifest}. For older runs only, use --legacy-split.")
+        report_dir = Path("runs", "legacy", cfg.experiment_name)
         log.warning("No split.json for this run. Rebuilding the legacy split from the "
                     "current file order and seed. Test membership may differ from training.")
-        te_p, te_l = preprocess.make_splits(cfg.data)[-2:]
+        te_p, te_l = preprocess.make_splits(cfg.data, legacy=True)[-2:]
     test_ds = preprocess.build_dataset(te_p, te_l, cfg.data, train=False)
 
-    model_path = cfg.out_path("final_model.keras")
     model = tf.keras.models.load_model(str(model_path))
 
     import time
@@ -81,7 +85,9 @@ def evaluate(cfg: RunConfig) -> dict:
     y_true = np.asarray(te_l)
     y_prob = probs[:, 1]
     y_pred = (y_prob >= 0.5).astype(int)
-    splits.save_scores(cfg.out_path("scores.json"), y_true, y_prob)
+    out = report_dir / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    splits.save_scores(report_dir / "scores.json", y_true, y_prob)
 
     report = classification_report(y_true, y_pred, target_names=["no_tumor", "tumor"], output_dict=True)
     roc_auc = roc_auc_score(y_true, y_prob)
@@ -99,7 +105,7 @@ def evaluate(cfg: RunConfig) -> dict:
         "inference_time_ms": float(infer_time * 1000),
         "report": report,
     }
-    cfg.out_path("metrics.json").write_text(json.dumps(metrics, indent=2))
+    (report_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
 
     _plot_roc_pr(y_true, y_prob, out)
     _plot_confusion(y_true, y_pred, out)
@@ -112,13 +118,15 @@ def evaluate(cfg: RunConfig) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--legacy-split", action="store_true",
+                        help="Allow approximate reconstruction when split.json is missing")
     parser.add_argument("--set", action="append", default=[])
     args = parser.parse_args()
     cfg = utils.load_config(args.config)
     cfg = utils.apply_overrides(cfg, args.set)
     if cfg.experiment_name == "run":
         cfg.experiment_name = cfg.model.name
-    evaluate(cfg)
+    evaluate(cfg, legacy_split=args.legacy_split)
 
 if __name__ == "__main__":
     main()

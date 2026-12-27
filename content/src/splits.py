@@ -8,6 +8,33 @@ from pathlib import Path
 PARTITIONS = ("train", "val", "test")
 
 
+def collect_samples(cfg, *, legacy=False) -> tuple[list[str], list[int]]:
+    """Sort filenames for fresh runs. Only legacy replay uses filesystem order."""
+    root = Path(cfg.root)
+    folders = []
+    for aliases in (("yes", "tumor", "positive"), ("no", "healthy", "negative")):
+        folder = next((root / name for name in aliases if (root / name).is_dir()), None)
+        if folder is None:
+            raise FileNotFoundError(f"Expected one of {aliases} under {root}")
+        folders.append(folder)
+    if legacy:
+        samples = {}
+        for pattern in ("*.jpg", "*.jpeg", "*.png", "*.JPG"):
+            for folder, label in zip(folders, (1, 0)):
+                for path in folder.glob(pattern):
+                    samples[str(path)] = label
+    else:
+        samples = {
+            str(path): label
+            for folder, label in zip(folders, (1, 0))
+            for path in sorted(folder.iterdir(), key=lambda p: p.name)
+            if path.is_file() and path.suffix.lower() in (".jpg", ".jpeg", ".png")
+        }
+    if set(samples.values()) != {0, 1}:
+        raise ValueError("Expected images in both class folders")
+    return list(samples), list(samples.values())
+
+
 def shared_test(manifests, root, samples):
     """Reject ensembles whose members saw different test images."""
     first = load_test(manifests[0], root, samples)
